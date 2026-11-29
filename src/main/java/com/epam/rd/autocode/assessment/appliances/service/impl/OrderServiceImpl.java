@@ -4,6 +4,8 @@ import com.epam.rd.autocode.assessment.appliances.dto.OrderDto;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderRowDto;
 import com.epam.rd.autocode.assessment.appliances.exception.EmptyOrderException;
 import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyApprovedException;
+import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyCancelledException;
+import com.epam.rd.autocode.assessment.appliances.exception.OrderNotApprovedException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.model.Appliance;
 import com.epam.rd.autocode.assessment.appliances.model.Client;
@@ -97,6 +99,9 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public OrderDto approve(Long orderId, String employeeEmail) {
         Orders order = getEntityWithRows(orderId);
+        if (Boolean.TRUE.equals(order.getCancelled())) {
+            throw new OrderAlreadyCancelledException();
+        }
         if (Boolean.TRUE.equals(order.getApproved())) {
             throw new OrderAlreadyApprovedException();
         }
@@ -108,6 +113,22 @@ public class OrderServiceImpl implements OrderService {
         order.setEmployee(employee);
         order.setApproved(true);
         log.info("Order approved: id={}, employeeId={}", orderId, employee.getId());
+        return toDto(ordersRepository.save(order));
+    }
+
+    @Override
+    @Transactional
+    public OrderDto cancel(Long id) {
+        Orders order = getEntityWithRows(id);
+        if (Boolean.TRUE.equals(order.getCancelled())) {
+            throw new OrderAlreadyCancelledException();
+        }
+        if (!Boolean.TRUE.equals(order.getApproved())) {
+            throw new OrderNotApprovedException();
+        }
+        order.setCancelled(true);
+        log.info("Order cancelled: id={}, clientId={}, employeeId={}",
+                id, order.getClient().getId(), order.getEmployee() == null ? null : order.getEmployee().getId());
         return toDto(ordersRepository.save(order));
     }
 

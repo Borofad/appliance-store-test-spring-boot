@@ -58,6 +58,10 @@ public interface OrderService {
     @PreAuthorize("hasRole('EMPLOYEE') and #employeeEmail == authentication.name")
     OrderDto approve(Long orderId, @P("employeeEmail") String employeeEmail);
 
+    /** Cancels an approved order without deleting its history. */
+    @PreAuthorize("hasRole('EMPLOYEE') or (hasRole('CLIENT') and @orderSecurity.isOwner(#id, authentication.name))")
+    OrderDto cancel(@P("id") Long id);
+
     /** @throws com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyApprovedException if the order is approved */
     @PreAuthorize("hasRole('EMPLOYEE') or (hasRole('CLIENT') and @orderSecurity.isOwner(#id, authentication.name))")
     void delete(@P("id") Long id);

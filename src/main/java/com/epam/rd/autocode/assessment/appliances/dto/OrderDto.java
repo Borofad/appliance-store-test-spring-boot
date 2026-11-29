@@ -32,6 +32,8 @@ public class OrderDto {
 
     private Boolean approved = false;
 
+    private Boolean cancelled = false;
+
     @Valid
     private List<OrderRowDto> rows = new ArrayList<>();
 

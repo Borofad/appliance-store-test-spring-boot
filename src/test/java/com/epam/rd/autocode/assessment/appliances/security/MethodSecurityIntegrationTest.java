@@ -366,6 +366,56 @@ class MethodSecurityIntegrationTest {
         assertFalse(ordersRepository.findByIdWithRows(order.getId()).orElseThrow().getApproved());
     }
 
+    // ---------- orders: cancelling approved orders ----------
+
+    @Test
+    void aClient_mayCancelTheirOwnApprovedOrder() {
+        Orders order = placeOrder(clientNamed("mercury@gmail.com"), 1, 1);
+        order.setApproved(true);
+        ordersRepository.saveAndFlush(order);
+        loginAs(mercury);
+
+        OrderDto cancelled = orderService.cancel(order.getId());
+
+        assertTrue(cancelled.getApproved());
+        assertTrue(cancelled.getCancelled());
+        Orders persisted = ordersRepository.findByIdWithRows(order.getId()).orElseThrow();
+        assertTrue(persisted.getCancelled());
+        assertTrue(ordersRepository.existsById(order.getId()), "cancellation must preserve order history");
+    }
+
+    @Test
+    void aClient_mayNotCancelAnotherClientsApprovedOrder() {
+        Orders order = placeOrder(clientNamed("venus@gmail.com"), 1, 1);
+        order.setApproved(true);
+        ordersRepository.saveAndFlush(order);
+        loginAs(mercury);
+
+        assertAccessDenied(() -> orderService.cancel(order.getId()));
+        assertFalse(ordersRepository.findByIdWithRows(order.getId()).orElseThrow().getCancelled());
+    }
+
+    @Test
+    void anEmployee_mayCancelAnyClientsApprovedOrder() {
+        Orders order = placeOrder(clientNamed("venus@gmail.com"), 1, 1);
+        order.setApproved(true);
+        ordersRepository.saveAndFlush(order);
+        loginAs(phobos);
+
+        assertTrue(orderService.cancel(order.getId()).getCancelled());
+        assertTrue(ordersRepository.findByIdWithRows(order.getId()).orElseThrow().getCancelled());
+    }
+
+    @Test
+    void aClient_mayNotCancelTheirPendingOrder() {
+        Orders order = placeOrder(clientNamed("mercury@gmail.com"), 1, 1);
+        loginAs(mercury);
+
+        assertThrows(com.epam.rd.autocode.assessment.appliances.exception.OrderNotApprovedException.class,
+                () -> orderService.cancel(order.getId()));
+        assertFalse(ordersRepository.findByIdWithRows(order.getId()).orElseThrow().getCancelled());
+    }
+    
     // ---------- the custom expression ----------
 
     @Test

@@ -6,6 +6,7 @@
 <div class="container mt-4">
 
     <div class="alert alert-success" th:if="${param.deleted}" th:text="#{message.deleted}"></div>
+    <div class="alert alert-success" th:if="${param.cancelled}" th:text="#{message.order.cancelled}"></div>
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0" th:text="#{orders.title}">Orders</h1>
@@ -15,9 +16,8 @@
     <!-- page size -->
     <form class="row g-2 mb-3" method="get" th:action="@{/orders}">
         <div class="col-auto">
-            <select name="size" class="form-select" th:title="#{label.pageSize}">
-                <option th:each="s : ${pageSizes}" th:value="${s}" th:text="${s}" th:selected="${s == size}">10</option>
-            </select>
+            <input type="number" name="size" class="form-control" min="1" max="100" step="1"
+                   th:value="${size}" th:title="#{label.pageSize}" style="width: 5.5rem">
         </div>
         <input type="hidden" name="sortField" th:value="${sortField}">
         <input type="hidden" name="sortDir" th:value="${sortDir}">
@@ -49,7 +49,8 @@
                 <td th:text="${o.id}">1</td>
                 <td th:if="${employeeView}" th:text="${o.clientName}">Mercury</td>
                 <td>
-                    <span class="badge bg-success" th:if="${o.approved}" th:text="#{orders.status.approved}">Approved</span>
+                    <span class="badge bg-secondary" th:if="${o.cancelled}" th:text="#{orders.status.cancelled}">Cancelled</span>
+                    <span class="badge bg-success" th:if="${o.approved and !o.cancelled}" th:text="#{orders.status.approved}">Approved</span>
                     <span class="badge bg-warning text-dark" th:unless="${o.approved}" th:text="#{orders.status.pending}">Pending</span>
                 </td>
                 <td th:text="${o.employeeName != null} ? ${o.employeeName} : '-'">-</td>
@@ -70,6 +71,11 @@
                             <button type="submit" class="btn btn-sm btn-success" th:text="#{button.approve}">Approve</button>
                         </form>
                     </th:block>
+                    <form class="d-inline" method="post" th:if="${o.approved and !o.cancelled}"
+                          th:action="@{/orders/{id}/cancel(id=${o.id})}"
+                          th:onsubmit="|return confirm('#{label.confirmCancel}');|">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" th:text="#{button.cancelOrder}">Cancel</button>
+                    </form>
                 </td>
             </tr>
             </tbody>

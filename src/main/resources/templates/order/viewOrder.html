@@ -8,11 +8,15 @@
   <div class="alert alert-success" th:if="${param.created}" th:text="#{message.created}"></div>
   <div class="alert alert-success" th:if="${param.updated}" th:text="#{message.updated}"></div>
   <div class="alert alert-success" th:if="${param.approved}" th:text="#{message.order.approved}"></div>
+  <div class="alert alert-success" th:if="${param.cancelled}" th:text="#{message.order.cancelled}"></div>
   <div class="alert alert-danger" th:if="${param.alreadyApproved}" th:text="#{error.order.alreadyApproved}"></div>
+  <div class="alert alert-danger" th:if="${param.alreadyCancelled}" th:text="#{error.order.alreadyCancelled}"></div>
+  <div class="alert alert-danger" th:if="${param.notApproved}" th:text="#{error.order.notApprovedForCancellation}"></div>
 
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">[[#{orders.view.title}]] [[${order.id}]]</h1>
-    <span class="badge bg-success fs-6" th:if="${order.approved}" th:text="#{orders.status.approved}">Approved</span>
+    <span class="badge bg-secondary fs-6" th:if="${order.cancelled}" th:text="#{orders.status.cancelled}">Cancelled</span>
+    <span class="badge bg-success fs-6" th:if="${order.approved and !order.cancelled}" th:text="#{orders.status.approved}">Approved</span>
     <span class="badge bg-warning text-dark fs-6" th:unless="${order.approved}" th:text="#{orders.status.pending}">Pending</span>
   </div>
 
@@ -60,6 +64,11 @@
         <button type="submit" class="btn btn-success" th:text="#{button.approve}">Approve</button>
       </form>
     </th:block>
+    <form class="d-inline" method="post" th:if="${order.approved and !order.cancelled}"
+          th:action="@{/orders/{id}/cancel(id=${order.id})}"
+          th:onsubmit="|return confirm('#{label.confirmCancel}');|">
+      <button type="submit" class="btn btn-outline-danger" th:text="#{button.cancelOrder}">Cancel order</button>
+    </form>
   </div>
 </div>
 </body>

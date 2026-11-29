@@ -40,4 +40,8 @@ public class Orders {
 
     @Column(nullable = false)
     private Boolean approved = false;
+
+    /** Cancellation preserves the approved order and its history; it does not represent a refund. */
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private Boolean cancelled = false;
 }

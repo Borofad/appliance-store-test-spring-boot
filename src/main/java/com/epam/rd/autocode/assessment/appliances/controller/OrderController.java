@@ -3,6 +3,8 @@ package com.epam.rd.autocode.assessment.appliances.controller;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderDto;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderRowDto;
 import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyApprovedException;
+import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyCancelledException;
+import com.epam.rd.autocode.assessment.appliances.exception.OrderNotApprovedException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.security.AppUserDetails;
 import com.epam.rd.autocode.assessment.appliances.service.ApplianceService;
@@ -88,7 +90,6 @@ public class OrderController {
         model.addAttribute("size", pageable.getPageSize());
         model.addAttribute("sortField", PagingSupport.sortField(pageable));
         model.addAttribute("sortDir", PagingSupport.sortDir(pageable));
-        model.addAttribute("pageSizes", PagingSupport.PAGE_SIZES);
         model.addAttribute("employeeView", isEmployee(user));
         return LIST_VIEW;
     }
@@ -188,7 +189,7 @@ public class OrderController {
         return "redirect:/orders/" + id + "?updated";
     }
 
-    // ---------- approve and delete ----------
+    // ---------- approve, cancel and delete ----------
 
     @PostMapping("/{id}/approve")
     public String approve(@PathVariable("id") Long id, @AuthenticationPrincipal AppUserDetails user) {
@@ -201,6 +202,19 @@ public class OrderController {
             return "redirect:/orders/" + id + "?approved";
         } catch (OrderAlreadyApprovedException ex) {
             return "redirect:/orders/" + id + "?alreadyApproved";
+        }
+    }
+
+    @PostMapping("/{id}/cancel")
+    public String cancel(@PathVariable("id") Long id, @AuthenticationPrincipal AppUserDetails user) {
+        loadAuthorized(id, user); // a client may only cancel their own order
+        try {
+            orderService.cancel(id);
+            return "redirect:/orders/" + id + "?cancelled";
+        } catch (OrderAlreadyCancelledException ex) {
+            return "redirect:/orders/" + id + "?alreadyCancelled";
+        } catch (OrderNotApprovedException ex) {
+            return "redirect:/orders/" + id + "?notApproved";
         }
     }
 

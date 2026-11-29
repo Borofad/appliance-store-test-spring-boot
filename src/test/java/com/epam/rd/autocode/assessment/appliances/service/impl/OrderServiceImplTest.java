@@ -3,9 +3,7 @@ package com.epam.rd.autocode.assessment.appliances.service.impl;
 import com.epam.rd.autocode.assessment.appliances.config.MapperConfig;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderDto;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderRowDto;
-import com.epam.rd.autocode.assessment.appliances.exception.EmptyOrderException;
-import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyApprovedException;
-import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
+import com.epam.rd.autocode.assessment.appliances.exception.*;
 import com.epam.rd.autocode.assessment.appliances.model.Appliance;
 import com.epam.rd.autocode.assessment.appliances.model.Client;
 import com.epam.rd.autocode.assessment.appliances.model.Employee;
@@ -304,6 +302,16 @@ class OrderServiceImplTest {
     }
 
     @Test
+    void approve_cancelledOrder_throws() {
+        Orders cancelled = order(1L, true, row(1L, fridge, 1, "100.00"));
+        cancelled.setCancelled(true);
+        when(ordersRepository.findByIdWithRows(1L)).thenReturn(Optional.of(cancelled));
+
+        assertThrows(OrderAlreadyCancelledException.class, () -> service.approve(1L, "bob@x.com"));
+        verify(ordersRepository, never()).save(any());
+    }
+
+    @Test
     void approve_emptyOrder_throws() {
         when(ordersRepository.findByIdWithRows(1L)).thenReturn(Optional.of(order(1L, false)));
 
@@ -326,6 +334,52 @@ class OrderServiceImplTest {
         when(ordersRepository.findByIdWithRows(9L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> service.approve(9L, "bob@x.com"));
+    }
+
+    // ---------- cancel ----------
+
+    @Test
+    void cancel_approvedOrder_marksCancelledAndPreservesOrder() {
+        Orders existing = order(1L, true, row(1L, fridge, 1, "100.00"));
+        when(ordersRepository.findByIdWithRows(1L)).thenReturn(Optional.of(existing));
+        when(ordersRepository.save(existing)).thenReturn(existing);
+
+        OrderDto result = service.cancel(1L);
+
+        assertTrue(existing.getApproved());
+        assertTrue(existing.getCancelled());
+        assertTrue(result.getApproved());
+        assertTrue(result.getCancelled());
+        assertEquals(1, result.getRows().size());
+        assertEquals(0, new BigDecimal("100.00").compareTo(result.getTotal()));
+        verify(ordersRepository).save(existing);
+        verify(ordersRepository, never()).delete(any());
+    }
+
+    @Test
+    void cancel_pendingOrder_throwsAndDoesNotSave() {
+        when(ordersRepository.findByIdWithRows(1L))
+                .thenReturn(Optional.of(order(1L, false, row(1L, fridge, 1, "100.00"))));
+
+        assertThrows(OrderNotApprovedException.class, () -> service.cancel(1L));
+        verify(ordersRepository, never()).save(any());
+    }
+
+    @Test
+    void cancel_alreadyCancelledOrder_throwsAndDoesNotSave() {
+        Orders cancelled = order(1L, true, row(1L, fridge, 1, "100.00"));
+        cancelled.setCancelled(true);
+        when(ordersRepository.findByIdWithRows(1L)).thenReturn(Optional.of(cancelled));
+
+        assertThrows(OrderAlreadyCancelledException.class, () -> service.cancel(1L));
+        verify(ordersRepository, never()).save(any());
+    }
+
+    @Test
+    void cancel_orderNotFound_throws() {
+        when(ordersRepository.findByIdWithRows(9L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.cancel(9L));
     }
 
     // ---------- delete ----------
