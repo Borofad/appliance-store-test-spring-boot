@@ -58,7 +58,7 @@ public class SecurityConfig {
     static final String EMPLOYEE = "EMPLOYEE";
 
     private static final String[] PUBLIC_PATHS = {
-            "/login", "/error", "/error/**",
+            "/login", "/register", "/error", "/error/**",
             "/css/**", "/js/**", "/images/**", "/webjars/**", "/favicon.ico"
     };
 

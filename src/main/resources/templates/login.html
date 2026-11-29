@@ -20,6 +20,11 @@
             <div class="alert alert-success" th:if="${param.logout}" th:text="#{login.logout.success}">
                 You have been logged out successfully
             </div>
+            <div class="alert alert-success"
+                 th:if="${param.registered}"
+                 th:text="#{register.success}">
+                Registration completed successfully. Please log in.
+            </div>
 
             <form th:action="@{/login}" method="post">
                 <div class="mb-3">
@@ -32,8 +37,15 @@
                     <input type="password" class="form-control" id="password" name="password"
                            autocomplete="current-password" required>
                 </div>
-                <button type="submit" class="btn btn-primary w-100" th:text="#{login.submit}">Log in</button>
+                <button type="submit" class="btn btn-primary w-100" th:text="#{login.submit}">
+                    Log in
+                </button>
             </form>
+
+            <p class="text-center mt-3 mb-0">
+                <span th:text="#{login.noAccount}">No account yet?</span>
+                <a th:href="@{/register}" th:text="#{register.submit}">Register</a>
+            </p>
         </div>
     </div>
     <p class="text-center mt-3">

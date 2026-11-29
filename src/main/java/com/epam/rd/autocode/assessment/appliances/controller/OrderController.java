@@ -217,10 +217,24 @@ public class OrderController {
 
     // ---------- helpers ----------
 
-    /** Loads the order; a client who does not own it gets "not found" (same as for a missing order). */
+    /**
+     * Loads the order; a client who does not own it gets "not found" (same as for a missing order). The service
+     * layer enforces the same rule with method security and throws AccessDeniedException, which is turned into
+     * "not found" here for clients, so nobody can tell an order of someone else from one that does not exist.
+     */
     private OrderDto loadAuthorized(Long id, AppUserDetails user) {
         requireUser(user);
-        OrderDto order = orderService.findById(id);
+        OrderDto order;
+        try {
+            order = orderService.findById(id);
+        } catch (AccessDeniedException ex) {
+            // method security refused the read because the order belongs to somebody else
+            if (!isClient(user)) {
+                throw ex;
+            }
+            log.warn("SECURITY: client id={} was refused order id={}", user.getId(), id);
+            throw ResourceNotFoundException.order(id);
+        }
         boolean allowed = isEmployee(user)
                 || (isClient(user) && Objects.equals(order.getClientId(), user.getId()));
         if (!allowed) {

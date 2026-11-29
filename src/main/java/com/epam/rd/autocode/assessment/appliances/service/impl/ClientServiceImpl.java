@@ -58,6 +58,28 @@ public class ClientServiceImpl implements ClientService {
 
     @Override
     @Transactional
+    public ClientDto register(ClientDto dto) {
+        String email = dto.getEmail().trim();
+        assertEmailFree(email, null);
+
+        if (dto.getPassword() == null || dto.getPassword().isBlank()) {
+            throw new IllegalArgumentException("Password is required for registration");
+        }
+
+        Client client = new Client();
+        client.setName(dto.getName().trim());
+        client.setEmail(email);
+        client.setCard(dto.getCard().trim());
+        client.setPassword(passwordEncoder.encode(dto.getPassword()));
+
+        Client saved = clientRepository.save(client);
+        log.info("Client registered: id={}, email={}", saved.getId(), saved.getEmail());
+
+        return toDto(saved);
+    }
+
+    @Override
+    @Transactional
     public ClientDto create(ClientDto dto) {
         String email = dto.getEmail().trim();
         assertEmailFree(email, null);

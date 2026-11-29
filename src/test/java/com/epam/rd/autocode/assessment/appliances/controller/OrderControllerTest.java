@@ -511,4 +511,29 @@ class OrderControllerTest {
 
         assertThrows(ResourceNotFoundException.class, () -> controller.details(5L, venus, model));
     }
+
+    // ---------- method security refusing the read ----------
+
+    @Test
+    void details_whenTheServiceRefusesAClient_itLooksLikeNotFound() {
+        when(orderService.findById(5L)).thenThrow(new AccessDeniedException("not yours"));
+
+        assertThrows(ResourceNotFoundException.class, () -> controller.details(5L, mercury, model));
+    }
+
+    @Test
+    void delete_whenTheServiceRefusesAClient_itLooksLikeNotFound_andNothingIsDeleted() {
+        when(orderService.findById(5L)).thenThrow(new AccessDeniedException("not yours"));
+
+        assertThrows(ResourceNotFoundException.class, () -> controller.delete(5L, mercury));
+
+        verify(orderService, never()).delete(any());
+    }
+
+    @Test
+    void details_whenTheServiceRefusesAnEmployee_theRefusalIsNotDisguised() {
+        when(orderService.findById(5L)).thenThrow(new AccessDeniedException("denied"));
+
+        assertThrows(AccessDeniedException.class, () -> controller.details(5L, employee, model));
+    }
 }

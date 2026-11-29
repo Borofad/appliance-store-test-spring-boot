@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(#{register.title})}"></head>
+<body>
+<div th:replace="~{menunavy :: line}"></div>
+<div class="container mt-5" style="max-width: 560px;">
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title mb-3" th:text="#{register.title}">Registration</h2>
+
+      <!-- every error is shown next to its field and the field is highlighted -->
+      <form method="post" th:object="${client}" th:action="@{/register}" novalidate autocomplete="off">
+        <div class="mb-3">
+          <label for="name" class="form-label" th:text="#{user.name}">Name</label>
+          <input type="text" id="name" class="form-control" maxlength="100" autofocus
+                 th:field="*{name}" th:errorclass="is-invalid">
+          <div class="invalid-feedback" th:errors="*{name}">Name error</div>
+        </div>
+
+        <div class="mb-3">
+          <label for="email" class="form-label" th:text="#{user.email}">Email</label>
+          <input type="email" id="email" class="form-control" autocomplete="username"
+                 th:field="*{email}" th:errorclass="is-invalid">
+          <div class="invalid-feedback" th:errors="*{email}">Email error</div>
+        </div>
+
+        <div class="mb-3">
+          <label for="card" class="form-label" th:text="#{client.card}">Card number</label>
+          <input type="text" id="card" class="form-control" maxlength="50"
+                 th:field="*{card}" th:errorclass="is-invalid">
+          <div class="invalid-feedback" th:errors="*{card}">Card error</div>
+        </div>
+
+        <div class="mb-3">
+          <label for="password" class="form-label" th:text="#{user.password}">Password</label>
+          <input type="password" id="password" class="form-control" autocomplete="new-password"
+                 th:field="*{password}" th:errorclass="is-invalid">
+          <div class="invalid-feedback" th:errors="*{password}">Password error</div>
+          <div class="form-text" th:text="#{user.password.hint}">Password rules</div>
+        </div>
+
+        <div class="mb-3">
+          <label for="confirmPassword" class="form-label" th:text="#{register.confirmPassword}">Confirm password</label>
+          <input type="password" id="confirmPassword" class="form-control" autocomplete="new-password"
+                 th:field="*{confirmPassword}" th:errorclass="is-invalid">
+          <div class="invalid-feedback" th:errors="*{confirmPassword}">Confirmation error</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100" th:text="#{register.submit}">Register</button>
+      </form>
+
+      <p class="text-center mt-3 mb-0">
+        <span th:text="#{register.haveAccount}">Already have an account?</span>
+        <a th:href="@{/login}" th:text="#{nav.login}">Log in</a>
+      </p>
+    </div>
+  </div>
+  <p class="text-center mt-3">
+    <a th:href="@{/register(lang='en')}">English</a> |
+    <a th:href="@{/register(lang='uk')}">Українська</a>
+  </p>
+</div>
+</body>
+</html>
