@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Profile("!auth-memory")
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final ClientRepository clientRepository;
