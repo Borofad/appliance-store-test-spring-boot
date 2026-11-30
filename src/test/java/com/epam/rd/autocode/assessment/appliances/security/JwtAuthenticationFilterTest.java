@@ -189,4 +189,17 @@ class JwtAuthenticationFilterTest {
         assertChainContinued();
         verifyNoInteractions(userDetailsService);
     }
+
+    @Test
+    void validTokenOfABlockedUser_staysAnonymousAndCookieIsRemoved() throws Exception {
+        AppUserDetails blockedUser = new AppUserDetails(1L, "Mercury", "mercury@gmail.com", "HASH", "CLIENT", true);
+        when(userDetailsService.loadUserByUsername("mercury@gmail.com")).thenReturn(blockedUser);
+        request.setCookies(new Cookie("APPLIANCES_JWT", jwtService.generateToken(blockedUser)));
+
+        filter.doFilter(request, response, chain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        assertChainContinued();
+        assertTrue(response.getHeader(HttpHeaders.SET_COOKIE).contains("Max-Age=0"));
+    }
 }

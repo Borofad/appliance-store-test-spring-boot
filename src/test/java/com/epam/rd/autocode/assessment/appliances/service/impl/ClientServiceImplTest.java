@@ -5,7 +5,9 @@ import com.epam.rd.autocode.assessment.appliances.dto.ClientDto;
 import com.epam.rd.autocode.assessment.appliances.exception.EmailAlreadyExistsException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
+import com.epam.rd.autocode.assessment.appliances.model.BlockedClient;
 import com.epam.rd.autocode.assessment.appliances.model.Client;
+import com.epam.rd.autocode.assessment.appliances.repository.BlockedClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.ClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
@@ -39,13 +41,15 @@ class ClientServiceImplTest {
     @Mock
     private OrdersRepository ordersRepository;
     @Mock
+    private BlockedClientRepository blockedClientRepository;
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     private ClientServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new ClientServiceImpl(clientRepository, employeeRepository, ordersRepository,
+        service = new ClientServiceImpl(clientRepository, employeeRepository, ordersRepository, blockedClientRepository,
                 passwordEncoder, new MapperConfig().modelMapper());
     }
 
@@ -241,5 +245,57 @@ class ClientServiceImplTest {
         assertEquals(2, result.size());
         assertEquals("Anna", result.get(0).getName());
         assertNull(result.get(0).getPassword());
+    }
+
+    @Test
+    void toggleBlocked_activeClient_savesBlockRecordAndReturnsTrue() {
+        Client client = new Client(1L, "Mercury", "mercury@gmail.com", "HASH", "5326-1111");
+        when(clientRepository.findById(1L)).thenReturn(Optional.of(client));
+        when(blockedClientRepository.existsById(1L)).thenReturn(false);
+
+        boolean result = service.toggleBlocked(1L);
+
+        assertTrue(result);
+        verify(blockedClientRepository).save(argThat(b -> Long.valueOf(1L).equals(b.getClientId())));
+        verify(blockedClientRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void toggleBlocked_blockedClient_deletesBlockRecordAndReturnsFalse() {
+        Client client = new Client(1L, "Mercury", "mercury@gmail.com", "HASH", "5326-1111");
+        when(clientRepository.findById(1L)).thenReturn(Optional.of(client));
+        when(blockedClientRepository.existsById(1L)).thenReturn(true);
+
+        boolean result = service.toggleBlocked(1L);
+
+        assertFalse(result);
+        verify(blockedClientRepository).deleteById(1L);
+        verify(blockedClientRepository, never()).save(any());
+    }
+
+    @Test
+    void toggleBlocked_unknownClient_throwsNotFound() {
+        when(clientRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.toggleBlocked(99L));
+        verify(blockedClientRepository, never()).save(any());
+        verify(blockedClientRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void search_populatesBlockedFlagFromBlockedRepository() {
+        Client active = new Client(1L, "Mercury", "mercury@gmail.com", "HASH", "5326-1111");
+        Client blocked = new Client(2L, "Venus", "venus@gmail.com", "HASH", "5326-2222");
+        Pageable pageable = PageRequest.of(0, 10);
+
+        when(clientRepository.search(any(), eq(pageable)))
+                .thenReturn(new PageImpl<>(List.of(active, blocked), pageable, 2));
+        when(blockedClientRepository.findAllById(List.of(1L, 2L)))
+                .thenReturn(List.of(new BlockedClient(2L)));
+
+        Page<ClientDto> result = service.search("", pageable);
+
+        assertFalse(result.getContent().get(0).isBlocked());
+        assertTrue(result.getContent().get(1).isBlocked());
     }
 }

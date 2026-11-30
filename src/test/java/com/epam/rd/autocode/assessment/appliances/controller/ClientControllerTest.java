@@ -230,4 +230,20 @@ class ClientControllerTest {
     void clientForm_withoutAnId_isANewClient() {
         assertNull(controller.clientForm(null).getId());
     }
+
+    @Test
+    void toggleBlock_whenNowBlocked_redirectsWithBlockedFlag() {
+        when(clientService.toggleBlocked(1L)).thenReturn(true);
+
+        assertEquals("redirect:/clients?blocked", controller.toggleBlock(1L));
+        verify(clientService).toggleBlocked(1L);
+    }
+
+    @Test
+    void toggleBlock_whenNowUnblocked_redirectsWithUnblockedFlag() {
+        when(clientService.toggleBlocked(1L)).thenReturn(false);
+
+        assertEquals("redirect:/clients?unblocked", controller.toggleBlock(1L));
+        verify(clientService).toggleBlocked(1L);
+    }
 }

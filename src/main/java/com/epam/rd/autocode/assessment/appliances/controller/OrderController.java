@@ -91,6 +91,7 @@ public class OrderController {
         model.addAttribute("sortField", PagingSupport.sortField(pageable));
         model.addAttribute("sortDir", PagingSupport.sortDir(pageable));
         model.addAttribute("employeeView", isEmployee(user));
+        model.addAttribute("pageSizes", PagingSupport.PAGE_SIZES);
         return LIST_VIEW;
     }
 

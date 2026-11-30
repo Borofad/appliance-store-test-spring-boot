@@ -2,6 +2,7 @@ package com.epam.rd.autocode.assessment.appliances.security;
 
 import com.epam.rd.autocode.assessment.appliances.model.Client;
 import com.epam.rd.autocode.assessment.appliances.model.Employee;
+import com.epam.rd.autocode.assessment.appliances.repository.BlockedClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.ClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,12 +27,14 @@ class CustomUserDetailsServiceTest {
     private ClientRepository clientRepository;
     @Mock
     private EmployeeRepository employeeRepository;
+    @Mock
+    private BlockedClientRepository blockedClientRepository;
 
     private CustomUserDetailsService service;
 
     @BeforeEach
     void setUp() {
-        service = new CustomUserDetailsService(clientRepository, employeeRepository);
+        service = new CustomUserDetailsService(clientRepository, employeeRepository, blockedClientRepository);
     }
 
     private List<String> authorities(UserDetails details) {
@@ -109,5 +112,27 @@ class CustomUserDetailsServiceTest {
         assertThrows(UsernameNotFoundException.class, () -> service.loadUserByUsername(null));
 
         verifyNoInteractions(clientRepository, employeeRepository);
+    }
+
+    @Test
+    void loadUserByUsername_blockedClient_returnsLockedAccount() {
+        Client client = new Client(1L, "Mercury", "mercury@gmail.com", "HASH", "5326-1111");
+        when(clientRepository.findByEmailIgnoreCase("mercury@gmail.com")).thenReturn(Optional.of(client));
+        when(blockedClientRepository.existsById(1L)).thenReturn(true);
+
+        UserDetails details = service.loadUserByUsername("mercury@gmail.com");
+
+        assertFalse(details.isAccountNonLocked());
+    }
+
+    @Test
+    void loadUserByUsername_activeClient_returnsUnlockedAccount() {
+        Client client = new Client(1L, "Mercury", "mercury@gmail.com", "HASH", "5326-1111");
+        when(clientRepository.findByEmailIgnoreCase("mercury@gmail.com")).thenReturn(Optional.of(client));
+        when(blockedClientRepository.existsById(1L)).thenReturn(false);
+
+        UserDetails details = service.loadUserByUsername("mercury@gmail.com");
+
+        assertTrue(details.isAccountNonLocked());
     }
 }

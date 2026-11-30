@@ -12,6 +12,7 @@ import com.epam.rd.autocode.assessment.appliances.model.Client;
 import com.epam.rd.autocode.assessment.appliances.model.OrderRow;
 import com.epam.rd.autocode.assessment.appliances.model.Orders;
 import com.epam.rd.autocode.assessment.appliances.repository.ApplianceRepository;
+import com.epam.rd.autocode.assessment.appliances.repository.CancelledOrderRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.ClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
 import com.epam.rd.autocode.assessment.appliances.service.ApplianceService;
@@ -68,6 +69,8 @@ class MethodSecurityIntegrationTest {
     private ApplianceRepository applianceRepository;
     @Autowired
     private OrdersRepository ordersRepository;
+    @Autowired
+    private CancelledOrderRepository cancelledOrderRepository;
 
     private final AppUserDetails phobos = new AppUserDetails(1L, "Phobos", "phobos@gmail.com", "HASH", "EMPLOYEE");
     private final AppUserDetails mercury = new AppUserDetails(1L, "Mercury", "mercury@gmail.com", "HASH", "CLIENT");
@@ -145,6 +148,7 @@ class MethodSecurityIntegrationTest {
                 () -> clientService.create(new ClientDto()),
                 () -> clientService.update(1L, new ClientDto()),
                 () -> clientService.delete(2L),
+                () -> clientService.toggleBlocked(2L),
                 () -> applianceService.create(new ApplianceDto()),
                 () -> applianceService.update(1L, new ApplianceDto()),
                 () -> applianceService.delete(1L),
@@ -379,8 +383,7 @@ class MethodSecurityIntegrationTest {
 
         assertTrue(cancelled.getApproved());
         assertTrue(cancelled.getCancelled());
-        Orders persisted = ordersRepository.findByIdWithRows(order.getId()).orElseThrow();
-        assertTrue(persisted.getCancelled());
+        assertTrue(cancelledOrderRepository.existsById(order.getId()));
         assertTrue(ordersRepository.existsById(order.getId()), "cancellation must preserve order history");
     }
 
@@ -392,7 +395,7 @@ class MethodSecurityIntegrationTest {
         loginAs(mercury);
 
         assertAccessDenied(() -> orderService.cancel(order.getId()));
-        assertFalse(ordersRepository.findByIdWithRows(order.getId()).orElseThrow().getCancelled());
+        assertFalse(cancelledOrderRepository.existsById(order.getId()));
     }
 
     @Test
@@ -403,7 +406,7 @@ class MethodSecurityIntegrationTest {
         loginAs(phobos);
 
         assertTrue(orderService.cancel(order.getId()).getCancelled());
-        assertTrue(ordersRepository.findByIdWithRows(order.getId()).orElseThrow().getCancelled());
+        assertTrue(cancelledOrderRepository.existsById(order.getId()));
     }
 
     @Test
@@ -413,9 +416,9 @@ class MethodSecurityIntegrationTest {
 
         assertThrows(com.epam.rd.autocode.assessment.appliances.exception.OrderNotApprovedException.class,
                 () -> orderService.cancel(order.getId()));
-        assertFalse(ordersRepository.findByIdWithRows(order.getId()).orElseThrow().getCancelled());
+        assertFalse(cancelledOrderRepository.existsById(order.getId()));
     }
-    
+
     // ---------- the custom expression ----------
 
     @Test

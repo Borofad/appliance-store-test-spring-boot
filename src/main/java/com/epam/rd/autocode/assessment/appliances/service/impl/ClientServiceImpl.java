@@ -4,7 +4,9 @@ import com.epam.rd.autocode.assessment.appliances.dto.ClientDto;
 import com.epam.rd.autocode.assessment.appliances.exception.EmailAlreadyExistsException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
+import com.epam.rd.autocode.assessment.appliances.model.BlockedClient;
 import com.epam.rd.autocode.assessment.appliances.model.Client;
+import com.epam.rd.autocode.assessment.appliances.repository.BlockedClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.ClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
@@ -21,6 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -31,28 +35,36 @@ public class ClientServiceImpl implements ClientService {
     private final ClientRepository clientRepository;
     private final EmployeeRepository employeeRepository;
     private final OrdersRepository ordersRepository;
+    private final BlockedClientRepository blockedClientRepository;
     private final PasswordEncoder passwordEncoder;
     private final ModelMapper modelMapper;
 
     @Override
     public Page<ClientDto> search(String query, Pageable pageable) {
-        return clientRepository.search(SearchUtils.normalize(query), pageable).map(this::toDto);
+        Page<Client> page = clientRepository.search(SearchUtils.normalize(query), pageable);
+        Set<Long> blockedIds = findBlockedIds(page.getContent());
+        return page.map(client -> toDto(client, blockedIds.contains(client.getId())));
     }
 
     @Override
     public List<ClientDto> findAll() {
-        return clientRepository.findAll(Sort.by("name")).stream().map(this::toDto).toList();
+        List<Client> clients = clientRepository.findAll(Sort.by("name"));
+        Set<Long> blockedIds = findBlockedIds(clients);
+        return clients.stream()
+                .map(client -> toDto(client, blockedIds.contains(client.getId())))
+                .toList();
     }
 
     @Override
     public ClientDto findById(Long id) {
-        return toDto(getEntity(id));
+        Client client = getEntity(id);
+        return toDto(client, blockedClientRepository.existsById(client.getId()));
     }
 
     @Override
     public ClientDto findByEmail(String email) {
         return clientRepository.findByEmail(email)
-                .map(this::toDto)
+                .map(client -> toDto(client, blockedClientRepository.existsById(client.getId())))
                 .orElseThrow(() -> ResourceNotFoundException.client(email));
     }
 
@@ -75,7 +87,7 @@ public class ClientServiceImpl implements ClientService {
         Client saved = clientRepository.save(client);
         log.info("Client registered: id={}, email={}", saved.getId(), saved.getEmail());
 
-        return toDto(saved);
+        return toDto(saved, false);
     }
 
     @Override
@@ -93,7 +105,7 @@ public class ClientServiceImpl implements ClientService {
         client.setPassword(passwordEncoder.encode(dto.getPassword()));
         Client saved = clientRepository.save(client);
         log.info("Client created: id={}, email={}", saved.getId(), saved.getEmail());
-        return toDto(saved);
+        return toDto(saved, false);
     }
 
     @Override
@@ -110,7 +122,7 @@ public class ClientServiceImpl implements ClientService {
             log.info("Password changed for client id={}", id);
         }
         log.info("Client updated: id={}", id);
-        return toDto(clientRepository.save(client));
+        return toDto(clientRepository.save(client), blockedClientRepository.existsById(id));
     }
 
     @Override
@@ -121,8 +133,23 @@ public class ClientServiceImpl implements ClientService {
             log.warn("Refused to delete client id={}: has orders", id);
             throw ResourceInUseException.client();
         }
+        blockedClientRepository.deleteById(id);
         clientRepository.delete(client);
         log.info("Client deleted: id={}", id);
+    }
+
+    @Override
+    @Transactional
+    public boolean toggleBlocked(Long id) {
+        Client client = getEntity(id);
+        if (blockedClientRepository.existsById(id)) {
+            blockedClientRepository.deleteById(id);
+            log.info("SECURITY: client unblocked id={}, email={}", id, client.getEmail());
+            return false;
+        }
+        blockedClientRepository.save(new BlockedClient(id));
+        log.info("SECURITY: client blocked id={}, email={}", id, client.getEmail());
+        return true;
     }
 
     /** Emails are unique across clients AND employees, because login looks in both. */
@@ -139,7 +166,19 @@ public class ClientServiceImpl implements ClientService {
         return clientRepository.findById(id).orElseThrow(() -> ResourceNotFoundException.client(id));
     }
 
-    private ClientDto toDto(Client client) {
-        return modelMapper.map(client, ClientDto.class);
+    private Set<Long> findBlockedIds(List<Client> clients) {
+        if (clients.isEmpty()) {
+            return Set.of();
+        }
+        List<Long> ids = clients.stream().map(Client::getId).toList();
+        return blockedClientRepository.findAllById(ids).stream()
+                .map(BlockedClient::getClientId)
+                .collect(Collectors.toSet());
+    }
+
+    private ClientDto toDto(Client client, boolean blocked) {
+        ClientDto dto = modelMapper.map(client, ClientDto.class);
+        dto.setBlocked(blocked);
+        return dto;
     }
 }

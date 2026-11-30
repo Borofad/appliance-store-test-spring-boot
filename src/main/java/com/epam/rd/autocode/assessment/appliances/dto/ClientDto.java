@@ -45,4 +45,12 @@ public class ClientDto {
     @NotBlank(message = "{validation.client.card.required}")
     @Size(max = 50, message = "{validation.client.card.size}")
     private String card;
+
+    private boolean blocked;
+
+    public ClientDto(Long id, String name, String email, String password, String confirmPassword, String card) {
+        this(id, name, email, password, confirmPassword, card, false);
+    }
+
+
 }

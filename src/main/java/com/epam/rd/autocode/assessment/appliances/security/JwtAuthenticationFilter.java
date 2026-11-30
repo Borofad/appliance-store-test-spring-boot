@@ -80,6 +80,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
         try {
             UserDetails user = userDetailsService.loadUserByUsername(username.get());
+            if (!user.isAccountNonLocked()) {
+                reject("user account is blocked", fromCookie, response);
+                return;
+            }
             if (!jwtService.isValid(token, user)) {
                 reject("token does not match the user", fromCookie, response);
                 return;

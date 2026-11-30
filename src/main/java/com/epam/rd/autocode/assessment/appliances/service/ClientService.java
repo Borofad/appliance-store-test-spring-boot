@@ -48,4 +48,8 @@ public interface ClientService {
     /** @throws com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException if the client has orders */
     @PreAuthorize("hasRole('EMPLOYEE')")
     void delete(Long id);
+
+    /** Toggles the client's blocked state and returns the new state (true = blocked, false = unblocked). */
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    boolean toggleBlocked(Long id);
 }

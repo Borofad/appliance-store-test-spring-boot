@@ -17,6 +17,9 @@
             <div class="alert alert-danger" th:if="${param.error}" th:text="#{login.error}">
                 Invalid email or password
             </div>
+            <div class="alert alert-danger" th:if="${param.blocked}" th:text="#{login.blocked}">
+                This email is blocked. Please contact the store administration.
+            </div>
             <div class="alert alert-success" th:if="${param.logout}" th:text="#{login.logout.success}">
                 You have been logged out successfully
             </div>

@@ -48,7 +48,7 @@ public class ClientController {
     /** The id comes from the URL, never from the form. */
     @InitBinder("client")
     void initBinder(WebDataBinder binder) {
-        binder.setDisallowedFields("id");
+        binder.setDisallowedFields("id", "blocked");
     }
 
     /** For /clients/{id} the id is set before binding, so "email must be unique" ignores the client being edited. */
@@ -121,6 +121,12 @@ public class ClientController {
         } catch (ResourceInUseException ex) {
             return "redirect:/clients?deleteFailed";
         }
+    }
+
+    @PostMapping("/{id}/toggle-block")
+    public String toggleBlock(@PathVariable("id") Long id) {
+        boolean blocked = clientService.toggleBlocked(id);
+        return blocked ? "redirect:/clients?blocked" : "redirect:/clients?unblocked";
     }
 
     /** Shows the form again after a failed submit, without sending the typed passwords back. */

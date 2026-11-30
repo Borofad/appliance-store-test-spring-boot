@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -54,6 +55,9 @@ public class AuthController {
             UserDetails user = (UserDetails) authentication.getPrincipal();
             jwtCookieService.addTokenCookie(response, jwtService.generateToken(user));
             return "redirect:/";
+        } catch (LockedException ex) {
+            log.warn("SECURITY: login rejected, account is blocked");
+            return "redirect:/login?blocked";
         } catch (AuthenticationException ex) {
             // the failure itself is logged by SecurityEventsLogger
             return "redirect:/login?error";

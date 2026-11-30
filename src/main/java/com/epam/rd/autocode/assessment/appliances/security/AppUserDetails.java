@@ -29,13 +29,19 @@ public class AppUserDetails implements UserDetails {
     private final String email;
     private final String password;
     private final String role;
+    private final boolean blocked;
 
     public AppUserDetails(Long id, String name, String email, String password, String role) {
+        this(id, name, email, password, role, false);
+    }
+
+    public AppUserDetails(Long id, String name, String email, String password, String role, boolean blocked) {
         this.id = id;
         this.name = name;
         this.email = email;
         this.password = password;
         this.role = role;
+        this.blocked = blocked;
     }
 
     @Override
@@ -55,7 +61,7 @@ public class AppUserDetails implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return true;
+        return !blocked;
     }
 
     @Override

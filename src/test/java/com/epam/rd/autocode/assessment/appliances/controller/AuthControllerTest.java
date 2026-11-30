@@ -14,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 
@@ -105,5 +106,16 @@ class AuthControllerTest {
     @Test
     void loginPage_sendsLoggedInUsersHome() {
         assertEquals("redirect:/", controller.loginPage(mercury));
+    }
+
+    @Test
+    void login_blockedUser_redirectsToBlockedAndSetsNoCookie() {
+        when(authenticationManager.authenticate(any(Authentication.class)))
+                .thenThrow(new LockedException("User account is locked"));
+
+        String view = controller.login("mercury@gmail.com", "Str0ng!Pass", response);
+
+        assertEquals("redirect:/login?blocked", view);
+        assertNull(response.getHeader(HttpHeaders.SET_COOKIE));
     }
 }

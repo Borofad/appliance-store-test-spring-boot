@@ -9,10 +9,7 @@ import com.epam.rd.autocode.assessment.appliances.model.Client;
 import com.epam.rd.autocode.assessment.appliances.model.Employee;
 import com.epam.rd.autocode.assessment.appliances.model.OrderRow;
 import com.epam.rd.autocode.assessment.appliances.model.Orders;
-import com.epam.rd.autocode.assessment.appliances.repository.ApplianceRepository;
-import com.epam.rd.autocode.assessment.appliances.repository.ClientRepository;
-import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
-import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
+import com.epam.rd.autocode.assessment.appliances.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +35,8 @@ class OrderServiceImplTest {
     @Mock
     private OrdersRepository ordersRepository;
     @Mock
+    private CancelledOrderRepository cancelledOrderRepository;
+    @Mock
     private ClientRepository clientRepository;
     @Mock
     private EmployeeRepository employeeRepository;
@@ -52,7 +51,7 @@ class OrderServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new OrderServiceImpl(ordersRepository, clientRepository, employeeRepository,
+        service = new OrderServiceImpl(ordersRepository, cancelledOrderRepository, clientRepository, employeeRepository,
                 applianceRepository, new MapperConfig().modelMapper());
         client = new Client(1L, "Anna", "anna@x.com", "HASH", "5326-0001");
         fridge = appliance(10L, "Fridge", "100.00");
@@ -304,8 +303,8 @@ class OrderServiceImplTest {
     @Test
     void approve_cancelledOrder_throws() {
         Orders cancelled = order(1L, true, row(1L, fridge, 1, "100.00"));
-        cancelled.setCancelled(true);
         when(ordersRepository.findByIdWithRows(1L)).thenReturn(Optional.of(cancelled));
+        when(cancelledOrderRepository.existsById(1L)).thenReturn(true);
 
         assertThrows(OrderAlreadyCancelledException.class, () -> service.approve(1L, "bob@x.com"));
         verify(ordersRepository, never()).save(any());
@@ -342,17 +341,16 @@ class OrderServiceImplTest {
     void cancel_approvedOrder_marksCancelledAndPreservesOrder() {
         Orders existing = order(1L, true, row(1L, fridge, 1, "100.00"));
         when(ordersRepository.findByIdWithRows(1L)).thenReturn(Optional.of(existing));
-        when(ordersRepository.save(existing)).thenReturn(existing);
 
         OrderDto result = service.cancel(1L);
 
         assertTrue(existing.getApproved());
-        assertTrue(existing.getCancelled());
         assertTrue(result.getApproved());
         assertTrue(result.getCancelled());
         assertEquals(1, result.getRows().size());
         assertEquals(0, new BigDecimal("100.00").compareTo(result.getTotal()));
-        verify(ordersRepository).save(existing);
+        verify(cancelledOrderRepository).save(argThat(c -> Long.valueOf(1L).equals(c.getOrderId())));
+        verify(ordersRepository, never()).save(any());
         verify(ordersRepository, never()).delete(any());
     }
 
@@ -362,16 +360,18 @@ class OrderServiceImplTest {
                 .thenReturn(Optional.of(order(1L, false, row(1L, fridge, 1, "100.00"))));
 
         assertThrows(OrderNotApprovedException.class, () -> service.cancel(1L));
+        verify(cancelledOrderRepository, never()).save(any());
         verify(ordersRepository, never()).save(any());
     }
 
     @Test
     void cancel_alreadyCancelledOrder_throwsAndDoesNotSave() {
         Orders cancelled = order(1L, true, row(1L, fridge, 1, "100.00"));
-        cancelled.setCancelled(true);
         when(ordersRepository.findByIdWithRows(1L)).thenReturn(Optional.of(cancelled));
+        when(cancelledOrderRepository.existsById(1L)).thenReturn(true);
 
         assertThrows(OrderAlreadyCancelledException.class, () -> service.cancel(1L));
+        verify(cancelledOrderRepository, never()).save(any());
         verify(ordersRepository, never()).save(any());
     }
 

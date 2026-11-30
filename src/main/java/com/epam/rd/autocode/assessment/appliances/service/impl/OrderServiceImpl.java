@@ -8,11 +8,13 @@ import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyCancelle
 import com.epam.rd.autocode.assessment.appliances.exception.OrderNotApprovedException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.model.Appliance;
+import com.epam.rd.autocode.assessment.appliances.model.CancelledOrder;
 import com.epam.rd.autocode.assessment.appliances.model.Client;
 import com.epam.rd.autocode.assessment.appliances.model.Employee;
 import com.epam.rd.autocode.assessment.appliances.model.OrderRow;
 import com.epam.rd.autocode.assessment.appliances.model.Orders;
 import com.epam.rd.autocode.assessment.appliances.repository.ApplianceRepository;
+import com.epam.rd.autocode.assessment.appliances.repository.CancelledOrderRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.ClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
@@ -34,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -42,6 +45,7 @@ import java.util.Set;
 public class OrderServiceImpl implements OrderService {
 
     private final OrdersRepository ordersRepository;
+    private final CancelledOrderRepository cancelledOrderRepository;
     private final ClientRepository clientRepository;
     private final EmployeeRepository employeeRepository;
     private final ApplianceRepository applianceRepository;
@@ -49,17 +53,22 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Page<OrderDto> findAll(Pageable pageable) {
-        return ordersRepository.findAll(pageable).map(this::toDto);
+        Page<Orders> page = ordersRepository.findAll(pageable);
+        Set<Long> cancelledIds = findCancelledIds(page.getContent());
+        return page.map(order -> toDto(order, cancelledIds.contains(order.getId())));
     }
 
     @Override
     public Page<OrderDto> findByClientEmail(String email, Pageable pageable) {
-        return ordersRepository.findByClientEmail(email, pageable).map(this::toDto);
+        Page<Orders> page = ordersRepository.findByClientEmail(email, pageable);
+        Set<Long> cancelledIds = findCancelledIds(page.getContent());
+        return page.map(order -> toDto(order, cancelledIds.contains(order.getId())));
     }
 
     @Override
     public OrderDto findById(Long id) {
-        return toDto(getEntityWithRows(id));
+        Orders order = getEntityWithRows(id);
+        return toDto(order, cancelledOrderRepository.existsById(order.getId()));
     }
 
     @Override
@@ -78,7 +87,7 @@ public class OrderServiceImpl implements OrderService {
 
         Orders saved = ordersRepository.save(order);
         log.info("Order created: id={}, clientId={}, rows={}", saved.getId(), client.getId(), saved.getOrderRowSet().size());
-        return toDto(saved);
+        return toDto(saved, false);
     }
 
     @Override
@@ -92,14 +101,14 @@ public class OrderServiceImpl implements OrderService {
         order.getOrderRowSet().clear();                    // orphanRemoval deletes the old rows
         order.getOrderRowSet().addAll(newRows);
         log.info("Order updated: id={}, rows={}", id, newRows.size());
-        return toDto(ordersRepository.save(order));
+        return toDto(ordersRepository.save(order), false);
     }
 
     @Override
     @Transactional
     public OrderDto approve(Long orderId, String employeeEmail) {
         Orders order = getEntityWithRows(orderId);
-        if (Boolean.TRUE.equals(order.getCancelled())) {
+        if (cancelledOrderRepository.existsById(orderId)) {
             throw new OrderAlreadyCancelledException();
         }
         if (Boolean.TRUE.equals(order.getApproved())) {
@@ -113,23 +122,23 @@ public class OrderServiceImpl implements OrderService {
         order.setEmployee(employee);
         order.setApproved(true);
         log.info("Order approved: id={}, employeeId={}", orderId, employee.getId());
-        return toDto(ordersRepository.save(order));
+        return toDto(ordersRepository.save(order), false);
     }
 
     @Override
     @Transactional
     public OrderDto cancel(Long id) {
         Orders order = getEntityWithRows(id);
-        if (Boolean.TRUE.equals(order.getCancelled())) {
+        if (cancelledOrderRepository.existsById(id)) {
             throw new OrderAlreadyCancelledException();
         }
         if (!Boolean.TRUE.equals(order.getApproved())) {
             throw new OrderNotApprovedException();
         }
-        order.setCancelled(true);
+        cancelledOrderRepository.save(new CancelledOrder(id));
         log.info("Order cancelled: id={}, clientId={}, employeeId={}",
                 id, order.getClient().getId(), order.getEmployee() == null ? null : order.getEmployee().getId());
-        return toDto(ordersRepository.save(order));
+        return toDto(order, true);
     }
 
     @Override
@@ -184,8 +193,19 @@ public class OrderServiceImpl implements OrderService {
         return ordersRepository.findByIdWithRows(id).orElseThrow(() -> ResourceNotFoundException.order(id));
     }
 
-    private OrderDto toDto(Orders order) {
+    private Set<Long> findCancelledIds(List<Orders> orders) {
+        if (orders.isEmpty()) {
+            return Set.of();
+        }
+        List<Long> ids = orders.stream().map(Orders::getId).toList();
+        return cancelledOrderRepository.findAllById(ids).stream()
+                .map(CancelledOrder::getOrderId)
+                .collect(Collectors.toSet());
+    }
+
+    private OrderDto toDto(Orders order, boolean cancelled) {
         OrderDto dto = modelMapper.map(order, OrderDto.class);
+        dto.setCancelled(cancelled);
         Set<OrderRow> rows = order.getOrderRowSet() == null ? new HashSet<>() : order.getOrderRowSet();
         List<OrderRowDto> rowDtos = new ArrayList<>();
         for (OrderRow row : rows) {
