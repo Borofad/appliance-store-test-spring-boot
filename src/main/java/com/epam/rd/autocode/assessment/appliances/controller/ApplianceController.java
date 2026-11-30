@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.controller;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ApplianceDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ApplianceFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.model.Category;
 import com.epam.rd.autocode.assessment.appliances.model.PowerType;
@@ -59,18 +60,22 @@ public class ApplianceController {
     }
 
     @GetMapping
-    public String list(@RequestParam(name = "query", defaultValue = "") String query,
+    public String list(@ModelAttribute("filter") ApplianceFilter filter,
                        @RequestParam(name = "page", defaultValue = "0") int page,
                        @RequestParam(name = "size", defaultValue = "10") int size,
                        @RequestParam(name = "sortField", defaultValue = "name") String sortField,
                        @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
                        Model model) {
-        String safeQuery = query.length() > MAX_QUERY_LENGTH ? query.substring(0, MAX_QUERY_LENGTH) : query;
+        filter.sanitize(MAX_QUERY_LENGTH);
         Pageable pageable = PagingSupport.pageable(page, size, sortField, sortDir, SORT_FIELDS, "name");
-        Page<ApplianceDto> result = applianceService.search(safeQuery, pageable);
+        Page<ApplianceDto> result = applianceService.filter(filter, pageable);
 
         model.addAttribute("page", result);
-        model.addAttribute("query", safeQuery);
+        model.addAttribute("filter", filter);
+        model.addAttribute("filterParams", filter.toQueryParams());
+        model.addAttribute("query", filter.getQuery() == null ? "" : filter.getQuery());
+        model.addAttribute("categories", Category.values());
+        model.addAttribute("powerTypes", PowerType.values());
         model.addAttribute("size", pageable.getPageSize());
         model.addAttribute("sortField", PagingSupport.sortField(pageable));
         model.addAttribute("sortDir", PagingSupport.sortDir(pageable));

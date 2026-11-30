@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.service.impl;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ClientDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ClientFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.EmailAlreadyExistsException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
@@ -12,6 +13,7 @@ import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
 import com.epam.rd.autocode.assessment.appliances.service.ClientService;
 import com.epam.rd.autocode.assessment.appliances.service.SearchUtils;
+import com.epam.rd.autocode.assessment.appliances.specification.ClientSpecifications;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -180,5 +182,12 @@ public class ClientServiceImpl implements ClientService {
         ClientDto dto = modelMapper.map(client, ClientDto.class);
         dto.setBlocked(blocked);
         return dto;
+    }
+
+    @Override
+    public Page<ClientDto> filter(ClientFilter filter, Pageable pageable) {
+        Page<Client> page = clientRepository.findAll(ClientSpecifications.fromFilter(filter), pageable);
+        Set<Long> blockedIds = findBlockedIds(page.getContent());
+        return page.map(client -> toDto(client, blockedIds.contains(client.getId())));
     }
 }

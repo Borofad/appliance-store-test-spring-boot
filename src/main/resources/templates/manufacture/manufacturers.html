@@ -17,9 +17,16 @@
 
     <!-- search and page size -->
     <form class="row g-2 mb-3" method="get" th:action="@{/manufacturers}">
-        <div class="col-sm-6 col-md-5">
-            <input type="text" name="query" class="form-control" maxlength="100"
-                   th:value="${query}" th:placeholder="#{label.search.placeholder}">
+        <div class="col-sm-6 col-md-4">
+            <input type="text" name="name" class="form-control" maxlength="100"
+                   th:value="${filter.name != null ? filter.name : filter.query}" th:placeholder="#{manufacturer.name}">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <select name="inUse" class="form-select">
+                <option value="" th:text="#{filter.allUsage}">All manufacturers</option>
+                <option value="true" th:selected="${filter.inUse == true}" th:text="#{filter.inUse.yes}">Used by appliances</option>
+                <option value="false" th:selected="${filter.inUse == false}" th:text="#{filter.inUse.no}">Unused</option>
+            </select>
         </div>
         <div class="col-auto">
             <select name="size" class="form-select" th:title="#{label.pageSize}">

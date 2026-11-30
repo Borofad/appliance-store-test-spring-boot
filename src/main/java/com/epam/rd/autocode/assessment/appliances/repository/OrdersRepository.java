@@ -3,19 +3,21 @@ package com.epam.rd.autocode.assessment.appliances.repository;
 import com.epam.rd.autocode.assessment.appliances.model.Orders;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
-public interface OrdersRepository extends JpaRepository<Orders, Long> {
+public interface OrdersRepository extends JpaRepository<Orders, Long>, JpaSpecificationExecutor<Orders> {
 
     /** All orders (employee view), with client and employee loaded for the list page. */
     @Override
     @EntityGraph(attributePaths = {"client", "employee"})
-    Page<Orders> findAll(Pageable pageable);
+    Page<Orders> findAll(Specification<Orders> spec, Pageable pageable);
 
     /** A client's own orders. */
     @EntityGraph(attributePaths = {"client", "employee"})

@@ -351,7 +351,7 @@ class OrderServiceImplTest {
         assertEquals(0, new BigDecimal("100.00").compareTo(result.getTotal()));
         verify(cancelledOrderRepository).save(argThat(c -> Long.valueOf(1L).equals(c.getOrderId())));
         verify(ordersRepository, never()).save(any());
-        verify(ordersRepository, never()).delete(any());
+        verify(ordersRepository, never()).delete(any(Orders.class));
     }
 
     @Test
@@ -400,7 +400,7 @@ class OrderServiceImplTest {
                 .thenReturn(Optional.of(order(1L, true, row(1L, fridge, 1, "100.00"))));
 
         assertThrows(OrderAlreadyApprovedException.class, () -> service.delete(1L));
-        verify(ordersRepository, never()).delete(any());
+        verify(ordersRepository, never()).delete(any(Orders.class));
     }
 
     @Test

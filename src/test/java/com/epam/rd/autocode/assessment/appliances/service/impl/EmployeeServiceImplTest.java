@@ -219,7 +219,7 @@ class EmployeeServiceImplTest {
         when(ordersRepository.existsByEmployeeId(1L)).thenReturn(true);
 
         assertThrows(ResourceInUseException.class, () -> service.delete(1L));
-        verify(employeeRepository, never()).delete(any());
+        verify(employeeRepository, never()).delete(any(Employee.class));
     }
 
     @Test

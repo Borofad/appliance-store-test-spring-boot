@@ -2,6 +2,7 @@ package com.epam.rd.autocode.assessment.appliances.service.impl;
 
 import com.epam.rd.autocode.assessment.appliances.dto.OrderDto;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderRowDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.OrderFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.EmptyOrderException;
 import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyApprovedException;
 import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyCancelledException;
@@ -19,6 +20,7 @@ import com.epam.rd.autocode.assessment.appliances.repository.ClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
 import com.epam.rd.autocode.assessment.appliances.service.OrderService;
+import com.epam.rd.autocode.assessment.appliances.specification.OrderSpecifications;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -214,5 +216,19 @@ public class OrderServiceImpl implements OrderService {
         rowDtos.sort(Comparator.comparing(OrderRowDto::getId, Comparator.nullsLast(Comparator.naturalOrder())));
         dto.setRows(rowDtos);
         return dto;
+    }
+
+    @Override
+    public Page<OrderDto> findAll(OrderFilter filter, Pageable pageable) {
+        Page<Orders> page = ordersRepository.findAll(OrderSpecifications.fromFilter(filter, null), pageable);
+        Set<Long> cancelledIds = findCancelledIds(page.getContent());
+        return page.map(order -> toDto(order, cancelledIds.contains(order.getId())));
+    }
+
+    @Override
+    public Page<OrderDto> findByClientEmail(String email, OrderFilter filter, Pageable pageable) {
+        Page<Orders> page = ordersRepository.findAll(OrderSpecifications.fromFilter(filter, email), pageable);
+        Set<Long> cancelledIds = findCancelledIds(page.getContent());
+        return page.map(order -> toDto(order, cancelledIds.contains(order.getId())));
     }
 }

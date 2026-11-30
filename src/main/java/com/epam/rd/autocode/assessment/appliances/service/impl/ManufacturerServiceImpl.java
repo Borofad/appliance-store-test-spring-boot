@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.service.impl;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ManufacturerDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ManufacturerFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.ManufacturerAlreadyExistsException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
@@ -9,6 +10,7 @@ import com.epam.rd.autocode.assessment.appliances.repository.ApplianceRepository
 import com.epam.rd.autocode.assessment.appliances.repository.ManufacturerRepository;
 import com.epam.rd.autocode.assessment.appliances.service.ManufacturerService;
 import com.epam.rd.autocode.assessment.appliances.service.SearchUtils;
+import com.epam.rd.autocode.assessment.appliances.specification.ManufacturerSpecifications;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -93,5 +95,11 @@ public class ManufacturerServiceImpl implements ManufacturerService {
 
     private ManufacturerDto toDto(Manufacturer manufacturer) {
         return modelMapper.map(manufacturer, ManufacturerDto.class);
+    }
+
+    @Override
+    public Page<ManufacturerDto> filter(ManufacturerFilter filter, Pageable pageable) {
+        return manufacturerRepository.findAll(ManufacturerSpecifications.fromFilter(filter), pageable)
+                .map(this::toDto);
     }
 }

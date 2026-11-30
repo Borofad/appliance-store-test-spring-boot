@@ -6,6 +6,10 @@ import com.epam.rd.autocode.assessment.appliances.dto.EmployeeDto;
 import com.epam.rd.autocode.assessment.appliances.dto.ManufacturerDto;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderDto;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderRowDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ClientFilter;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.EmployeeFilter;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ManufacturerFilter;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.OrderFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.model.Appliance;
 import com.epam.rd.autocode.assessment.appliances.model.Client;
@@ -136,12 +140,14 @@ class MethodSecurityIntegrationTest {
                 () -> manufacturerService.create(new ManufacturerDto(null, "ZZ")),
                 () -> manufacturerService.update(1L, new ManufacturerDto(1L, "ZZ")),
                 () -> manufacturerService.delete(1L),
+                () -> manufacturerService.filter(new ManufacturerFilter(), PAGE),
                 () -> employeeService.search("", PAGE),
                 () -> employeeService.findById(1L),
                 () -> employeeService.findByEmail("phobos@gmail.com"),
                 () -> employeeService.create(new EmployeeDto()),
                 () -> employeeService.update(1L, new EmployeeDto()),
                 () -> employeeService.delete(4L),
+                () -> employeeService.filter(new EmployeeFilter(), PAGE),
                 () -> clientService.search("", PAGE),
                 () -> clientService.findAll(),
                 () -> clientService.findById(1L),
@@ -149,11 +155,13 @@ class MethodSecurityIntegrationTest {
                 () -> clientService.update(1L, new ClientDto()),
                 () -> clientService.delete(2L),
                 () -> clientService.toggleBlocked(2L),
+                () -> clientService.filter(new ClientFilter(), PAGE),
                 () -> applianceService.create(new ApplianceDto()),
                 () -> applianceService.update(1L, new ApplianceDto()),
                 () -> applianceService.delete(1L),
                 () -> orderService.findAll(PAGE),
-                () -> orderService.approve(1L, "phobos@gmail.com"));
+                () -> orderService.approve(1L, "phobos@gmail.com"),
+                () -> orderService.findAll(new OrderFilter(), PAGE));
     }
 
     // ---------- not logged in ----------

@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.service;
 
 import com.epam.rd.autocode.assessment.appliances.dto.OrderDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.OrderFilter;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -69,4 +70,10 @@ public interface OrderService {
     /** True if the order belongs to the client with this email (for @PreAuthorize checks). */
     @PreAuthorize("isAuthenticated()")
     boolean isOwner(Long orderId, String clientEmail);
+
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    Page<OrderDto> findAll(OrderFilter filter, Pageable pageable);
+
+    @PreAuthorize("hasRole('EMPLOYEE') or (hasRole('CLIENT') and #email == authentication.name)")
+    Page<OrderDto> findByClientEmail(@P("email") String email, OrderFilter filter, Pageable pageable);
 }

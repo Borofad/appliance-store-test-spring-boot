@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.controller;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ClientDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ClientFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.service.ClientService;
@@ -66,14 +67,16 @@ class ClientControllerTest {
 
     @Test
     void list_searchesWithTheRequestedPageSizeAndSort_andFillsTheModel() {
-        when(clientService.search(eq("ann"), any(Pageable.class)))
+        ClientFilter filter = new ClientFilter();
+        filter.setQuery("ann");
+        when(clientService.filter(eq(filter), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(client(1L, null))));
 
-        String view = controller.list("ann", 3, 5, "email", "desc", model);
+        String view = controller.list(filter, 3, 5, "email", "desc", model);
 
         assertEquals("client/clients", view);
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(clientService).search(eq("ann"), captor.capture());
+        verify(clientService).filter(eq(filter), captor.capture());
         assertEquals(3, captor.getValue().getPageNumber());
         assertEquals(5, captor.getValue().getPageSize());
         assertEquals(Sort.Direction.DESC, captor.getValue().getSort().getOrderFor("email").getDirection());
@@ -88,24 +91,24 @@ class ClientControllerTest {
 
     @Test
     void list_doesNotAllowSortingByThePassword() {
-        when(clientService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(clientService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("", 0, 10, "password", "asc", model);
+        controller.list(new ClientFilter(), 0, 10, "password", "asc", model);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(clientService).search(any(), captor.capture());
+        verify(clientService).filter(any(), captor.capture());
         assertNull(captor.getValue().getSort().getOrderFor("password"));
         assertEquals("name", model.getAttribute("sortField"));
     }
 
     @Test
     void list_ignoresHostileSizeAndPageValues() {
-        when(clientService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(clientService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("", -3, 7, "name", "sideways", model);
+        controller.list(new ClientFilter(), -3, 7, "name", "sideways", model);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(clientService).search(any(), captor.capture());
+        verify(clientService).filter(any(), captor.capture());
         assertEquals(0, captor.getValue().getPageNumber());
         assertEquals(PagingSupport.DEFAULT_SIZE, captor.getValue().getPageSize());
         assertEquals("asc", model.getAttribute("sortDir"));
@@ -113,13 +116,15 @@ class ClientControllerTest {
 
     @Test
     void list_cutsAVeryLongSearchText() {
-        when(clientService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        ClientFilter filter = new ClientFilter();
+        filter.setQuery("x".repeat(500));
+        when(clientService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("x".repeat(500), 0, 10, "name", "asc", model);
+        controller.list(filter, 0, 10, "name", "asc", model);
 
-        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-        verify(clientService).search(captor.capture(), any(Pageable.class));
-        assertEquals(100, captor.getValue().length());
+        ArgumentCaptor<ClientFilter> captor = ArgumentCaptor.forClass(ClientFilter.class);
+        verify(clientService).filter(captor.capture(), any(Pageable.class));
+        assertEquals(100, captor.getValue().getQuery().length());
     }
 
     // ---------- create ----------

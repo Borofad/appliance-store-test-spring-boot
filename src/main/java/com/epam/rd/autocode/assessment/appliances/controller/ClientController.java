@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.controller;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ClientDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ClientFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.service.ClientService;
 import com.epam.rd.autocode.assessment.appliances.util.PagingSupport;
@@ -60,18 +61,20 @@ public class ClientController {
     }
 
     @GetMapping
-    public String list(@RequestParam(name = "query", defaultValue = "") String query,
+    public String list(@ModelAttribute("filter") ClientFilter filter,
                        @RequestParam(name = "page", defaultValue = "0") int page,
                        @RequestParam(name = "size", defaultValue = "10") int size,
                        @RequestParam(name = "sortField", defaultValue = "name") String sortField,
                        @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
                        Model model) {
-        String safeQuery = query.length() > MAX_QUERY_LENGTH ? query.substring(0, MAX_QUERY_LENGTH) : query;
+        filter.sanitize(MAX_QUERY_LENGTH);
         Pageable pageable = PagingSupport.pageable(page, size, sortField, sortDir, SORT_FIELDS, "name");
-        Page<ClientDto> result = clientService.search(safeQuery, pageable);
+        Page<ClientDto> result = clientService.filter(filter, pageable);
 
         model.addAttribute("page", result);
-        model.addAttribute("query", safeQuery);
+        model.addAttribute("filter", filter);
+        model.addAttribute("filterParams", filter.toQueryParams());
+        model.addAttribute("query", filter.getQuery() == null ? "" : filter.getQuery());
         model.addAttribute("size", pageable.getPageSize());
         model.addAttribute("sortField", PagingSupport.sortField(pageable));
         model.addAttribute("sortDir", PagingSupport.sortDir(pageable));

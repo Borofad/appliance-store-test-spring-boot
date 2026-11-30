@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.service.impl;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ApplianceDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ApplianceFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.model.Appliance;
@@ -10,6 +11,7 @@ import com.epam.rd.autocode.assessment.appliances.repository.ApplianceRepository
 import com.epam.rd.autocode.assessment.appliances.repository.ManufacturerRepository;
 import com.epam.rd.autocode.assessment.appliances.service.ApplianceService;
 import com.epam.rd.autocode.assessment.appliances.service.SearchUtils;
+import com.epam.rd.autocode.assessment.appliances.specification.ApplianceSpecifications;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -100,5 +102,11 @@ public class ApplianceServiceImpl implements ApplianceService {
 
     private ApplianceDto toDto(Appliance appliance) {
         return modelMapper.map(appliance, ApplianceDto.class);
+    }
+
+    @Override
+    public Page<ApplianceDto> filter(ApplianceFilter filter, Pageable pageable) {
+        return applianceRepository.findAll(ApplianceSpecifications.fromFilter(filter), pageable)
+                .map(this::toDto);
     }
 }

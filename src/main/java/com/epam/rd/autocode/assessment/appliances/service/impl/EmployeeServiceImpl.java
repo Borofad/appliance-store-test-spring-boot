@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.service.impl;
 
 import com.epam.rd.autocode.assessment.appliances.dto.EmployeeDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.EmployeeFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.EmailAlreadyExistsException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
@@ -10,6 +11,7 @@ import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
 import com.epam.rd.autocode.assessment.appliances.service.EmployeeService;
 import com.epam.rd.autocode.assessment.appliances.service.SearchUtils;
+import com.epam.rd.autocode.assessment.appliances.specification.EmployeeSpecifications;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -111,5 +113,11 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     private EmployeeDto toDto(Employee employee) {
         return modelMapper.map(employee, EmployeeDto.class);
+    }
+
+    @Override
+    public Page<EmployeeDto> filter(EmployeeFilter filter, Pageable pageable) {
+        return employeeRepository.findAll(EmployeeSpecifications.fromFilter(filter), pageable)
+                .map(this::toDto);
     }
 }

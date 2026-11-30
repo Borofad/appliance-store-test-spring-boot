@@ -226,7 +226,7 @@ class ClientServiceImplTest {
         when(ordersRepository.existsByClientId(1L)).thenReturn(true);
 
         assertThrows(ResourceInUseException.class, () -> service.delete(1L));
-        verify(clientRepository, never()).delete(any());
+        verify(clientRepository, never()).delete(any(Client.class));
     }
 
     @Test

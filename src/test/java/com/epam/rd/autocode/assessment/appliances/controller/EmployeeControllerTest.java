@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.controller;
 
 import com.epam.rd.autocode.assessment.appliances.dto.EmployeeDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.EmployeeFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.security.AppUserDetails;
@@ -70,14 +71,16 @@ class EmployeeControllerTest {
 
     @Test
     void list_searchesWithTheRequestedPageSizeAndSort_andFillsTheModel() {
-        when(employeeService.search(eq("bo"), any(Pageable.class)))
+        EmployeeFilter filter = new EmployeeFilter();
+        filter.setQuery("bo");
+        when(employeeService.filter(eq(filter), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(employee(1L, null))));
 
-        String view = controller.list("bo", 2, 20, "department", "desc", phobos, model);
+        String view = controller.list(filter, 2, 20, "department", "desc", phobos, model);
 
         assertEquals("employee/employees", view);
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(employeeService).search(eq("bo"), captor.capture());
+        verify(employeeService).filter(eq(filter), captor.capture());
         assertEquals(2, captor.getValue().getPageNumber());
         assertEquals(20, captor.getValue().getPageSize());
         assertEquals(Sort.Direction.DESC, captor.getValue().getSort().getOrderFor("department").getDirection());
@@ -92,53 +95,55 @@ class EmployeeControllerTest {
 
     @Test
     void list_tellsThePageWhichRowIsTheLoggedInEmployee() {
-        when(employeeService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(employeeService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("", 0, 10, "name", "asc", phobos, model);
+        controller.list(new EmployeeFilter(), 0, 10, "name", "asc", phobos, model);
 
         assertEquals(1L, model.getAttribute("currentEmployeeId"));
     }
 
     @Test
     void list_aClientsIdIsNotMistakenForAnEmployeesId() {
-        when(employeeService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(employeeService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("", 0, 10, "name", "asc", clientWithSameId, model);
+        controller.list(new EmployeeFilter(), 0, 10, "name", "asc", clientWithSameId, model);
 
         assertNull(model.getAttribute("currentEmployeeId"));
     }
 
     @Test
     void list_withoutAUser_hasNoCurrentEmployee() {
-        when(employeeService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(employeeService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("", 0, 10, "name", "asc", null, model);
+        controller.list(new EmployeeFilter(), 0, 10, "name", "asc", null, model);
 
         assertNull(model.getAttribute("currentEmployeeId"));
     }
 
     @Test
     void list_doesNotAllowSortingByThePassword() {
-        when(employeeService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(employeeService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("", 0, 10, "password", "asc", phobos, model);
+        controller.list(new EmployeeFilter(), 0, 10, "password", "asc", phobos, model);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(employeeService).search(any(), captor.capture());
+        verify(employeeService).filter(any(), captor.capture());
         assertNull(captor.getValue().getSort().getOrderFor("password"));
         assertEquals("name", model.getAttribute("sortField"));
     }
 
     @Test
     void list_ignoresHostileSizeAndPageValues_andCutsALongSearchText() {
-        when(employeeService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        EmployeeFilter filter = new EmployeeFilter();
+        filter.setQuery("x".repeat(500));
+        when(employeeService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("x".repeat(500), -3, 7, "name", "sideways", phobos, model);
+        controller.list(filter, -3, 7, "name", "sideways", phobos, model);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        ArgumentCaptor<String> query = ArgumentCaptor.forClass(String.class);
-        verify(employeeService).search(query.capture(), pageable.capture());
-        assertEquals(100, query.getValue().length());
+        ArgumentCaptor<EmployeeFilter> capturedFilter = ArgumentCaptor.forClass(EmployeeFilter.class);
+        verify(employeeService).filter(capturedFilter.capture(), pageable.capture());
+        assertEquals(100, capturedFilter.getValue().getQuery().length());
         assertEquals(0, pageable.getValue().getPageNumber());
         assertEquals(PagingSupport.DEFAULT_SIZE, pageable.getValue().getPageSize());
         assertEquals("asc", model.getAttribute("sortDir"));

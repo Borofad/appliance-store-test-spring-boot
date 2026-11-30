@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.service;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ApplianceDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ApplianceFilter;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -34,4 +35,7 @@ public interface ApplianceService {
     /** @throws com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException if the appliance is part of an order */
     @PreAuthorize("hasRole('EMPLOYEE')")
     void delete(Long id);
+
+    @PreAuthorize("hasAnyRole('CLIENT', 'EMPLOYEE')")
+    Page<ApplianceDto> filter(ApplianceFilter filter, Pageable pageable);
 }

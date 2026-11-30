@@ -2,6 +2,7 @@ package com.epam.rd.autocode.assessment.appliances.controller;
 
 import com.epam.rd.autocode.assessment.appliances.dto.OrderDto;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderRowDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.OrderFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyApprovedException;
 import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyCancelledException;
 import com.epam.rd.autocode.assessment.appliances.exception.OrderNotApprovedException;
@@ -73,19 +74,26 @@ public class OrderController {
     // ---------- list and details ----------
 
     @GetMapping
-    public String list(@RequestParam(name = "page", defaultValue = "0") int page,
+    public String list(@ModelAttribute("filter") OrderFilter filter,
+                       @RequestParam(name = "page", defaultValue = "0") int page,
                        @RequestParam(name = "size", defaultValue = "10") int size,
                        @RequestParam(name = "sortField", defaultValue = "id") String sortField,
                        @RequestParam(name = "sortDir", defaultValue = "desc") String sortDir,
                        @AuthenticationPrincipal AppUserDetails user,
                        Model model) {
         requireUser(user);
+        filter.sanitize(100);
+        if (!isEmployee(user)) {
+            filter.setClientName(null);
+        }
         Pageable pageable = PagingSupport.pageable(page, size, sortField, sortDir, SORT_FIELDS, "id");
         Page<OrderDto> result = isEmployee(user)
-                ? orderService.findAll(pageable)
-                : orderService.findByClientEmail(user.getEmail(), pageable);
+                ? orderService.findAll(filter, pageable)
+                : orderService.findByClientEmail(user.getEmail(), filter, pageable);
 
         model.addAttribute("page", result);
+        model.addAttribute("filter", filter);
+        model.addAttribute("filterParams", filter.toQueryParams());
         model.addAttribute("query", "");
         model.addAttribute("size", pageable.getPageSize());
         model.addAttribute("sortField", PagingSupport.sortField(pageable));

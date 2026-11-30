@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.service;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ManufacturerDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ManufacturerFilter;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -33,4 +34,7 @@ public interface ManufacturerService {
     /** @throws com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException if appliances still use this manufacturer */
     @PreAuthorize("hasRole('EMPLOYEE')")
     void delete(Long id);
+
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    Page<ManufacturerDto> filter(ManufacturerFilter filter, Pageable pageable);
 }

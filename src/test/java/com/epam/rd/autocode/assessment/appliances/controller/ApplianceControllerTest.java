@@ -2,6 +2,7 @@ package com.epam.rd.autocode.assessment.appliances.controller;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ApplianceDto;
 import com.epam.rd.autocode.assessment.appliances.dto.ManufacturerDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ApplianceFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.model.Category;
@@ -87,14 +88,16 @@ class ApplianceControllerTest {
 
     @Test
     void list_searchesWithTheRequestedPageSizeAndSort_andFillsTheModel() {
-        when(applianceService.search(eq("claw"), any(Pageable.class)))
+        ApplianceFilter filter = new ApplianceFilter();
+        filter.setQuery("claw");
+        when(applianceService.filter(eq(filter), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(appliance(1L, "Claw"))));
 
-        String view = controller.list("claw", 1, 20, "price", "desc", model);
+        String view = controller.list(filter, 1, 20, "price", "desc", model);
 
         assertEquals("appliance/appliances", view);
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(applianceService).search(eq("claw"), captor.capture());
+        verify(applianceService).filter(eq(filter), captor.capture());
         assertEquals(1, captor.getValue().getPageNumber());
         assertEquals(20, captor.getValue().getPageSize());
         assertEquals(Sort.Direction.DESC, captor.getValue().getSort().getOrderFor("price").getDirection());
@@ -105,26 +108,26 @@ class ApplianceControllerTest {
         assertEquals("price", model.getAttribute("sortField"));
         assertEquals("desc", model.getAttribute("sortDir"));
         assertEquals(PagingSupport.PAGE_SIZES, model.getAttribute("pageSizes"));
-        verifyNoInteractions(manufacturerService); // the list page needs no dropdown data
+        verifyNoInteractions(manufacturerService);
     }
 
     @Test
     void list_canSortByTheManufacturersName() {
-        when(applianceService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(applianceService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("", 0, 10, "manufacturer.name", "asc", model);
+        controller.list(new ApplianceFilter(), 0, 10, "manufacturer.name", "asc", model);
 
         assertEquals("manufacturer.name", model.getAttribute("sortField"));
     }
 
     @Test
     void list_ignoresHostileSortAndSizeValues() {
-        when(applianceService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(applianceService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("", -3, 7, "manufacturer.password", "sideways", model);
+        controller.list(new ApplianceFilter(), -3, 7, "manufacturer.password", "sideways", model);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(applianceService).search(any(), captor.capture());
+        verify(applianceService).filter(any(), captor.capture());
         assertEquals(0, captor.getValue().getPageNumber());
         assertEquals(PagingSupport.DEFAULT_SIZE, captor.getValue().getPageSize());
         assertEquals("name", model.getAttribute("sortField"));
@@ -133,13 +136,15 @@ class ApplianceControllerTest {
 
     @Test
     void list_cutsAVeryLongSearchText() {
-        when(applianceService.search(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        ApplianceFilter filter = new ApplianceFilter();
+        filter.setQuery("x".repeat(500));
+        when(applianceService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        controller.list("x".repeat(500), 0, 10, "name", "asc", model);
+        controller.list(filter, 0, 10, "name", "asc", model);
 
-        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-        verify(applianceService).search(captor.capture(), any(Pageable.class));
-        assertEquals(100, captor.getValue().length());
+        ArgumentCaptor<ApplianceFilter> captor = ArgumentCaptor.forClass(ApplianceFilter.class);
+        verify(applianceService).filter(captor.capture(), any(Pageable.class));
+        assertEquals(100, captor.getValue().getQuery().length());
     }
 
     // ---------- create ----------
@@ -251,5 +256,39 @@ class ApplianceControllerTest {
     @Test
     void applianceForm_withoutAnId_isANewAppliance() {
         assertNull(controller.applianceForm(null).getId());
+    }
+
+    @Test
+    void list_clampsNegativePowerAndPriceFiltersToZero() {
+        ApplianceFilter filter = new ApplianceFilter();
+        filter.setMinPower(-10);
+        filter.setMaxPower(-5);
+        filter.setMinPrice(new BigDecimal("-1.50"));
+        filter.setMaxPrice(new BigDecimal("-0.01"));
+        when(applianceService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+
+        controller.list(filter, 0, 10, "name", "asc", model);
+
+        assertEquals(0, filter.getMinPower());
+        assertEquals(0, filter.getMaxPower());
+        assertEquals(0, BigDecimal.ZERO.compareTo(filter.getMinPrice()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(filter.getMaxPrice()));
+    }
+
+    @Test
+    void list_swapsMinAndMaxWhenMinExceedsMax() {
+        ApplianceFilter filter = new ApplianceFilter();
+        filter.setMinPower(700);
+        filter.setMaxPower(500);
+        filter.setMinPrice(new BigDecimal("10.00"));
+        filter.setMaxPrice(new BigDecimal("2.00"));
+        when(applianceService.filter(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+
+        controller.list(filter, 0, 10, "name", "asc", model);
+
+        assertEquals(500, filter.getMinPower());
+        assertEquals(700, filter.getMaxPower());
+        assertEquals(0, new BigDecimal("2.00").compareTo(filter.getMinPrice()));
+        assertEquals(0, new BigDecimal("10.00").compareTo(filter.getMaxPrice()));
     }
 }

@@ -14,7 +14,30 @@
     </div>
 
     <!-- page size -->
-    <form class="row g-2 mb-3" method="get" th:action="@{/orders}">
+    <form class="row g-2 mb-3" method="get" th:action="@{/orders}" novalidate>
+        <div class="col-sm-6 col-md-2">
+            <select name="status" class="form-select">
+                <option value="" th:text="#{filter.allStatuses}">All statuses</option>
+                <option value="PENDING" th:selected="${#strings.equalsIgnoreCase(filter.status, 'PENDING')}"
+                        th:text="#{orders.status.pending}">Pending</option>
+                <option value="APPROVED" th:selected="${#strings.equalsIgnoreCase(filter.status, 'APPROVED')}"
+                        th:text="#{orders.status.approved}">Approved</option>
+                <option value="CANCELLED" th:selected="${#strings.equalsIgnoreCase(filter.status, 'CANCELLED')}"
+                        th:text="#{orders.status.cancelled}">Cancelled</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-3" th:if="${employeeView}">
+            <input type="text" name="clientName" class="form-control" maxlength="100"
+                   th:value="${filter.clientName}" th:placeholder="#{orders.client}">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <input type="text" name="employeeName" class="form-control" maxlength="100"
+                   th:value="${filter.employeeName}" th:placeholder="#{orders.employee}">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <input type="text" name="applianceName" class="form-control" maxlength="100"
+                   th:value="${filter.applianceName}" th:placeholder="#{orderRow.appliance}">
+        </div>
         <div class="col-auto">
             <input type="number" name="size" class="form-control" min="1" max="100" step="1"
                    th:value="${size}" th:title="#{label.pageSize}" style="width: 5.5rem">

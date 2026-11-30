@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.controller;
 
 import com.epam.rd.autocode.assessment.appliances.dto.EmployeeDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.EmployeeFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.security.AppUserDetails;
 import com.epam.rd.autocode.assessment.appliances.service.EmployeeService;
@@ -62,24 +63,25 @@ public class EmployeeController {
     }
 
     @GetMapping
-    public String list(@RequestParam(name = "query", defaultValue = "") String query,
+    public String list(@ModelAttribute("filter") EmployeeFilter filter,
                        @RequestParam(name = "page", defaultValue = "0") int page,
                        @RequestParam(name = "size", defaultValue = "10") int size,
                        @RequestParam(name = "sortField", defaultValue = "name") String sortField,
                        @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
                        @AuthenticationPrincipal AppUserDetails currentUser,
                        Model model) {
-        String safeQuery = query.length() > MAX_QUERY_LENGTH ? query.substring(0, MAX_QUERY_LENGTH) : query;
+        filter.sanitize(MAX_QUERY_LENGTH);
         Pageable pageable = PagingSupport.pageable(page, size, sortField, sortDir, SORT_FIELDS, "name");
-        Page<EmployeeDto> result = employeeService.search(safeQuery, pageable);
+        Page<EmployeeDto> result = employeeService.filter(filter, pageable);
 
         model.addAttribute("page", result);
-        model.addAttribute("query", safeQuery);
+        model.addAttribute("filter", filter);
+        model.addAttribute("filterParams", filter.toQueryParams());
+        model.addAttribute("query", filter.getQuery() == null ? "" : filter.getQuery());
         model.addAttribute("size", pageable.getPageSize());
         model.addAttribute("sortField", PagingSupport.sortField(pageable));
         model.addAttribute("sortDir", PagingSupport.sortDir(pageable));
         model.addAttribute("pageSizes", PagingSupport.PAGE_SIZES);
-        // lets the page hide the Delete button on the logged-in employee's own row
         model.addAttribute("currentEmployeeId", isEmployee(currentUser) ? currentUser.getId() : null);
         return LIST_VIEW;
     }

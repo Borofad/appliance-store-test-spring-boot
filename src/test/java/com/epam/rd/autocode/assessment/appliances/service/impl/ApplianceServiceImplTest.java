@@ -183,7 +183,7 @@ class ApplianceServiceImplTest {
         when(applianceInOrderRepository.existsByApplianceId(1L)).thenReturn(true);
 
         assertThrows(ResourceInUseException.class, () -> service.delete(1L));
-        verify(applianceRepository, never()).delete(any());
+        verify(applianceRepository, never()).delete(any(Appliance.class));
     }
 
     @Test

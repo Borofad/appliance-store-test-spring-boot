@@ -169,7 +169,7 @@ class ManufacturerServiceImplTest {
         when(applianceRepository.existsByManufacturerId(1L)).thenReturn(true);
 
         assertThrows(ResourceInUseException.class, () -> service.delete(1L));
-        verify(manufacturerRepository, never()).delete(any());
+        verify(manufacturerRepository, never()).delete(any(Manufacturer.class));
     }
 
     @Test

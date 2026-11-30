@@ -4,6 +4,7 @@ import com.epam.rd.autocode.assessment.appliances.dto.ApplianceDto;
 import com.epam.rd.autocode.assessment.appliances.dto.ClientDto;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderDto;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderRowDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.OrderFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.EmptyOrderException;
 import com.epam.rd.autocode.assessment.appliances.exception.OrderAlreadyApprovedException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
@@ -108,47 +109,57 @@ class OrderControllerTest {
 
     @Test
     void list_forAnEmployee_showsAllOrders_newestFirst() {
-        when(orderService.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(orderService.findAll(any(OrderFilter.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
 
-        String view = controller.list(0, 10, "id", "desc", employee, model);
+        String view = controller.list(new OrderFilter(), 0, 10, "id", "desc", employee, model);
 
         assertEquals("order/orders", view);
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(orderService).findAll(captor.capture());
+        verify(orderService).findAll(any(OrderFilter.class), captor.capture());
         assertEquals(Sort.Direction.DESC, captor.getValue().getSort().getOrderFor("id").getDirection());
-        verify(orderService, never()).findByClientEmail(any(), any());
+        verify(orderService, never()).findByClientEmail(any(), any(OrderFilter.class), any());
         assertEquals(true, model.getAttribute("employeeView"));
         assertEquals("", model.getAttribute("query"));
         assertEquals(PagingSupport.PAGE_SIZES, model.getAttribute("pageSizes"));
     }
 
     @Test
-    void list_forAClient_showsOnlyTheirOwnOrders() {
-        when(orderService.findByClientEmail(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+    void list_forAClient_showsOnlyTheirOwnOrders_andIgnoresClientNameFilter() {
+        OrderFilter filter = new OrderFilter();
+        filter.setClientName("Venus");
+        when(orderService.findByClientEmail(any(), any(OrderFilter.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
 
-        controller.list(0, 10, "id", "desc", mercury, model);
+        controller.list(filter, 0, 10, "id", "desc", mercury, model);
 
-        verify(orderService).findByClientEmail(org.mockito.ArgumentMatchers.eq("mercury@gmail.com"), any(Pageable.class));
-        verify(orderService, never()).findAll(any());
+        assertNull(filter.getClientName());
+        verify(orderService).findByClientEmail(
+                org.mockito.ArgumentMatchers.eq("mercury@gmail.com"),
+                org.mockito.ArgumentMatchers.eq(filter),
+                any(Pageable.class));
+        verify(orderService, never()).findAll(any(OrderFilter.class), any());
         assertEquals(false, model.getAttribute("employeeView"));
     }
 
     @Test
     void list_passesPageSizeAndSort_andIgnoresHostileValues() {
-        when(orderService.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(orderService.findAll(any(OrderFilter.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
 
-        controller.list(2, 20, "client.name", "asc", employee, model);
+        controller.list(new OrderFilter(), 2, 20, "client.name", "asc", employee, model);
         assertEquals("client.name", model.getAttribute("sortField"));
         assertEquals(20, model.getAttribute("size"));
 
-        controller.list(-3, 7, "employee.password", "sideways", employee, model);
+        controller.list(new OrderFilter(), -3, 7, "employee.password", "sideways", employee, model);
         assertEquals("id", model.getAttribute("sortField"));
         assertEquals(PagingSupport.DEFAULT_SIZE, model.getAttribute("size"));
     }
 
     @Test
     void list_withoutAUser_isRefused() {
-        assertThrows(AccessDeniedException.class, () -> controller.list(0, 10, "id", "desc", null, model));
+        assertThrows(AccessDeniedException.class,
+                () -> controller.list(new OrderFilter(), 0, 10, "id", "desc", null, model));
     }
 
     // ---------- details ----------

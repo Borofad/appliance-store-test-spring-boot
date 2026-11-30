@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.controller;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ManufacturerDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ManufacturerFilter;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceInUseException;
 import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.service.ManufacturerService;
@@ -60,13 +61,16 @@ class ManufacturerControllerTest {
 
     @Test
     void list_searchesWithTheRequestedPageSizeAndSort_andFillsTheModel() {
-        when(manufacturerService.search(eq("son"), any(Pageable.class))).thenReturn(pageOf(new ManufacturerDto(1L, "Sony")));
+        ManufacturerFilter filter = new ManufacturerFilter();
+        filter.setQuery("son");
+        when(manufacturerService.filter(eq(filter), any(Pageable.class)))
+                .thenReturn(pageOf(new ManufacturerDto(1L, "Sony")));
 
-        String view = controller.list("son", 2, 20, "name", "desc", model);
+        String view = controller.list(filter, 2, 20, "name", "desc", model);
 
         assertEquals("manufacture/manufacturers", view);
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(manufacturerService).search(eq("son"), captor.capture());
+        verify(manufacturerService).filter(eq(filter), captor.capture());
         assertEquals(2, captor.getValue().getPageNumber());
         assertEquals(20, captor.getValue().getPageSize());
         assertEquals(Sort.Direction.DESC, captor.getValue().getSort().getOrderFor("name").getDirection());
@@ -81,12 +85,13 @@ class ManufacturerControllerTest {
 
     @Test
     void list_ignoresHostileSortAndSizeValues() {
-        when(manufacturerService.search(eq(""), any(Pageable.class))).thenReturn(pageOf());
+        ManufacturerFilter filter = new ManufacturerFilter();
+        when(manufacturerService.filter(eq(filter), any(Pageable.class))).thenReturn(pageOf());
 
-        controller.list("", -3, 7, "password", "sideways", model);
+        controller.list(filter, -3, 7, "password", "sideways", model);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(manufacturerService).search(eq(""), captor.capture());
+        verify(manufacturerService).filter(eq(filter), captor.capture());
         assertEquals(0, captor.getValue().getPageNumber());
         assertEquals(PagingSupport.DEFAULT_SIZE, captor.getValue().getPageSize());
         assertNull(captor.getValue().getSort().getOrderFor("password"));
@@ -96,13 +101,15 @@ class ManufacturerControllerTest {
 
     @Test
     void list_cutsAVeryLongSearchText() {
-        when(manufacturerService.search(any(), any(Pageable.class))).thenReturn(pageOf());
+        ManufacturerFilter filter = new ManufacturerFilter();
+        filter.setQuery("x".repeat(500));
+        when(manufacturerService.filter(any(), any(Pageable.class))).thenReturn(pageOf());
 
-        controller.list("x".repeat(500), 0, 10, "name", "asc", model);
+        controller.list(filter, 0, 10, "name", "asc", model);
 
-        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-        verify(manufacturerService).search(captor.capture(), any(Pageable.class));
-        assertEquals(100, captor.getValue().length());
+        ArgumentCaptor<ManufacturerFilter> captor = ArgumentCaptor.forClass(ManufacturerFilter.class);
+        verify(manufacturerService).filter(captor.capture(), any(Pageable.class));
+        assertEquals(100, captor.getValue().getQuery().length());
     }
 
     // ---------- create ----------

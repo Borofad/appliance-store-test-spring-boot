@@ -16,10 +16,52 @@
     </div>
 
     <!-- search and page size -->
-    <form class="row g-2 mb-3" method="get" th:action="@{/appliances}">
-        <div class="col-sm-6 col-md-5">
+    <form class="row g-2 mb-3" method="get" th:action="@{/appliances}" novalidate>
+        <div class="col-sm-6 col-md-3">
             <input type="text" name="query" class="form-control" maxlength="100"
-                   th:value="${query}" th:placeholder="#{label.search.placeholder}">
+                   th:value="${filter.query}" th:placeholder="#{label.search.placeholder}">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <input type="text" name="name" class="form-control" maxlength="100"
+                   th:value="${filter.name}" th:placeholder="#{appliance.name}">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <input type="text" name="model" class="form-control" maxlength="100"
+                   th:value="${filter.model}" th:placeholder="#{appliance.model}">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <input type="text" name="manufacturerName" class="form-control" maxlength="100"
+                   th:value="${filter.manufacturerName}" th:placeholder="#{appliance.manufacturer}">
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <select name="category" class="form-select">
+                <option value="" th:text="#{filter.allCategories}">All categories</option>
+                <option th:each="c : ${categories}" th:value="${c}"
+                        th:text="#{|category.${c}|}" th:selected="${c == filter.category}"></option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <select name="powerType" class="form-select">
+                <option value="" th:text="#{filter.allPowerTypes}">All power types</option>
+                <option th:each="pt : ${powerTypes}" th:value="${pt}"
+                        th:text="#{|powerType.${pt}|}" th:selected="${pt == filter.powerType}"></option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <input type="number" name="minPower" class="form-control" min="0"
+                   th:value="${filter.minPower}" th:placeholder="#{filter.minPower}">
+        </div>
+        <div class="col-6 col-md-2">
+            <input type="number" name="maxPower" class="form-control" min="0"
+                   th:value="${filter.maxPower}" th:placeholder="#{filter.maxPower}">
+        </div>
+        <div class="col-6 col-md-2">
+            <input type="number" name="minPrice" class="form-control" min="0" step="0.01"
+                   th:value="${filter.minPrice}" th:placeholder="#{filter.minPrice}">
+        </div>
+        <div class="col-6 col-md-2">
+            <input type="number" name="maxPrice" class="form-control" min="0" step="0.01"
+                   th:value="${filter.maxPrice}" th:placeholder="#{filter.maxPrice}">
         </div>
         <div class="col-auto">
             <select name="size" class="form-select" th:title="#{label.pageSize}">

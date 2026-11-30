@@ -18,9 +18,21 @@
 
     <!-- search and page size -->
     <form class="row g-2 mb-3" method="get" th:action="@{/employees}">
-        <div class="col-sm-6 col-md-5">
+        <div class="col-sm-6 col-md-2">
             <input type="text" name="query" class="form-control" maxlength="100"
-                   th:value="${query}" th:placeholder="#{label.search.placeholder}">
+                   th:value="${filter.query}" th:placeholder="#{label.search.placeholder}">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <input type="text" name="name" class="form-control" maxlength="100"
+                   th:value="${filter.name}" th:placeholder="#{user.name}">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <input type="text" name="email" class="form-control" maxlength="100"
+                   th:value="${filter.email}" th:placeholder="#{user.email}">
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <input type="text" name="department" class="form-control" maxlength="100"
+                   th:value="${filter.department}" th:placeholder="#{employee.department}">
         </div>
         <div class="col-auto">
             <select name="size" class="form-select" th:title="#{label.pageSize}">

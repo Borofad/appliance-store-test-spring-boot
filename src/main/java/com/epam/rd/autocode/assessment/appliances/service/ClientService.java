@@ -1,6 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.service;
 
 import com.epam.rd.autocode.assessment.appliances.dto.ClientDto;
+import com.epam.rd.autocode.assessment.appliances.dto.filter.ClientFilter;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -52,4 +53,7 @@ public interface ClientService {
     /** Toggles the client's blocked state and returns the new state (true = blocked, false = unblocked). */
     @PreAuthorize("hasRole('EMPLOYEE')")
     boolean toggleBlocked(Long id);
+
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    Page<ClientDto> filter(ClientFilter filter, Pageable pageable);
 }
